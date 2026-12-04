@@ -341,6 +341,69 @@ class VLM_List_Table extends WP_List_Table {
 		return '';
 	}
 
+	/** Plain text of an HTML fragment, whitespace collapsed. */
+	private static function plain( $html ) {
+		$t = wp_strip_all_tags( str_replace( array( '\\n', '\\r', '\\t' ), ' ', (string) $html ) );
+		$t = html_entity_decode( $t, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return trim( preg_replace( '/\s+/u', ' ', $t ) );
+	}
+
+	/**
+	 * Where a link sits in its source: nearest heading above it and the words around it.
+	 *
+	 * @return array{heading:string,before:string,after:string}
+	 */
+	public static function context( $in, array &$raw_cache, $nth = 0 ) {
+		$out = array( 'heading' => '', 'before' => '', 'after' => '' );
+		if ( ! in_array( $in->source_type, array( 'post', 'postmeta', 'term', 'termmeta' ), true ) || '' === (string) $in->raw_url ) {
+			return $out;
+		}
+		$ck = $in->source_type . '|' . $in->source_id . '|' . $in->field;
+		if ( ! isset( $raw_cache[ $ck ] ) ) {
+			$raw_cache[ $ck ] = (string) VLM_Sources::read( $in->source_type, $in->source_id, $in->field );
+		}
+		$raw = $raw_cache[ $ck ];
+		$pos = -1;
+		for ( $i = 0; $i <= $nth; $i++ ) {
+			$p = strpos( $raw, $in->raw_url, $pos + 1 );
+			if ( false === $p ) {
+				break;
+			}
+			$pos = $p;
+		}
+		if ( $pos < 0 ) {
+			return $out;
+		}
+		$tag_start = strrpos( substr( $raw, 0, $pos ), '<' . ( 'img' === $in->tag ? 'img' : 'a' ) );
+		$cut       = false === $tag_start ? $pos : $tag_start;
+		$head      = substr( $raw, 0, $cut );
+		if ( preg_match_all( '#<h[1-6][^>]*>(.*?)</h[1-6]>#is', $head, $m ) ) {
+			$out['heading'] = wp_html_excerpt( self::plain( end( $m[1] ) ), 120, '…' );
+		}
+		$before        = self::plain( substr( $head, -800 ) );
+		$out['before'] = '' === $before ? '' : self::edge_words( $before, 10, true );
+		$end           = 'img' === $in->tag ? strpos( $raw, '>', $pos ) : stripos( $raw, '</a>', $pos );
+		if ( false !== $end ) {
+			$after        = self::plain( substr( $raw, $end + ( 'img' === $in->tag ? 1 : 4 ), 800 ) );
+			$out['after'] = '' === $after ? '' : self::edge_words( $after, 10, false );
+		}
+		return $out;
+	}
+
+	private static function edge_words( $text, $n, $last ) {
+		$w = preg_split( '/\s+/u', $text );
+		return implode( ' ', $last ? array_slice( $w, -$n ) : array_slice( $w, 0, $n ) );
+	}
+
+	/** Chrome/Edge/Safari "text fragment": opens the page scrolled to and highlighting the anchor text. */
+	public static function text_fragment( $anchor, $before = '' ) {
+		$enc    = function ( $s ) {
+			return str_replace( array( '-', ',', '&' ), array( '%2D', '%2C', '%26' ), rawurlencode( $s ) );
+		};
+		$prefix = $before ? self::edge_words( $before, 3, true ) : '';
+		return '#:~:text=' . ( $prefix ? $enc( $prefix ) . '-,' : '' ) . $enc( trim( $anchor ) );
+	}
+
 	/** HTML for the list of places where a link appears. */
 	public static function instances_html( $link ) {
 		$rows = VLM_DB::get_instances( $link->id );
@@ -348,7 +411,12 @@ class VLM_List_Table extends WP_List_Table {
 			return '<p>Không còn vị trí nào.</p>';
 		}
 		$h  = '<table class="widefat striped vlm-inst"><thead><tr><th>Nguồn</th><th>Vị trí</th><th>Anchor / alt</th><th>URL gốc trong dữ liệu</th><th>Xử lý riêng nguồn này</th></tr></thead><tbody>';
+		$raw_cache = array();
+		$seen      = array();
 		foreach ( $rows as $in ) {
+			$key          = $in->source_type . '|' . $in->source_id . '|' . $in->field . '|' . $in->raw_url;
+			$nth          = isset( $seen[ $key ] ) ? $seen[ $key ] + 1 : 0;
+			$seen[ $key ] = $nth;
 			$d     = VLM_Sources::describe( $in );
 			$links = array();
 			if ( $d['edit'] ) {
@@ -364,7 +432,18 @@ class VLM_List_Table extends WP_List_Table {
 			$h .= '<td><span class="vlm-sub">' . esc_html( $d['type_label'] ) . '</span><br><strong>' . esc_html( $d['label'] ) . '</strong>' . self::source_url_html( $d ) . '<div class="vlm-sub">' . implode( ' | ', $links ) . '</div></td>';
 			$h .= '<td>' . esc_html( $d['field_label'] ) . ( 'img' === $in->tag ? ' <span class="vlm-tag vlm-tag-img">Ảnh</span>' : '' )
 				. ( ! empty( $in->hidden ) ? '<div><span class="vlm-tag vlm-tag-mal" title="Bài này dựng bằng Bricks nên nội dung WordPress cũ không được hiển thị. Link ở đây khách không thấy.">Không hiển thị ngoài trang (bài dùng Bricks)</span></div>' : '' ) . '</td>';
-			$h .= '<td>' . esc_html( $in->anchor ) . '</td>';
+			$ctx = self::context( $in, $raw_cache, $nth );
+			$h  .= '<td><strong>' . esc_html( $in->anchor ) . '</strong>';
+			if ( $ctx['heading'] ) {
+				$h .= '<div class="vlm-sub">Dưới mục: <em>' . esc_html( $ctx['heading'] ) . '</em></div>';
+			}
+			if ( $ctx['before'] || $ctx['after'] ) {
+				$h .= '<div class="vlm-ctx">…' . esc_html( $ctx['before'] ) . ' <mark>' . esc_html( $in->anchor ) . '</mark> ' . esc_html( $ctx['after'] ) . '…</div>';
+			}
+			if ( $d['view'] && empty( $in->hidden ) && 'a' === $in->tag && '' !== trim( $in->anchor ) ) {
+				$h .= '<div class="vlm-sub"><a href="' . esc_url( $d['view'] . self::text_fragment( $in->anchor, $ctx['before'] ) ) . '" target="_blank">Xem đúng chỗ trên trang ↗</a></div>';
+			}
+			$h .= '</td>';
 			$h .= '<td><code>' . esc_html( $in->raw_url ) . '</code></td>';
 			$h .= '<td>' . self::action_buttons( $link, (int) $in->id, $in->tag ) . '</td>';
 			$h .= '</tr>';

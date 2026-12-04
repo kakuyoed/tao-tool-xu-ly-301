@@ -68,3 +68,6 @@ a.vlm-card:hover { background: #f6f7f7; color: #1d2327; }
 .vlm-flash .vlm-undo-batch, .notice .vlm-undo-batch { margin-left: 8px; vertical-align: middle; }
 .vlm-src-url { font-size: 12px; word-break: break-all; margin: 2px 0; }
 .vlm-src-url a { color: #2c3338; }
+
+.vlm-ctx{margin-top:4px;padding:4px 6px;background:#f6f7f7;border-left:3px solid #2271b1;font-size:12px;color:#3c434a;max-width:420px}
+.vlm-ctx mark{background:#fcf0c3;font-weight:600}

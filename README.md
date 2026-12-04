@@ -43,6 +43,7 @@ Muốn mã trạng thái HTTP chính xác tuyệt đối, có hai cách: whiteli
 | Mọi link | **Kiểm tra lại**, **Bỏ qua** (ẩn khỏi danh sách và email). |
 
 - Bấm **"N vị trí ▾"** để xem link nằm ở bài nào, trường nào, anchor text gì. Từ đó có thể sửa riêng từng nguồn, mở trang sửa bài hoặc mở Bricks.
+- Mỗi vị trí có **"Dưới mục"** (tiêu đề gần nhất phía trên link), **câu chữ quanh link** và nút **"Xem đúng chỗ trên trang ↗"**: mở bài, tự cuộn tới và tô vàng anchor text (Chrome, Edge, Safari). Trong editor thì bấm Ctrl+F, tìm theo vài chữ trong đoạn câu đó.
 - **Xuất CSV** để gửi team SEO.
 
 ## Hoàn tác (back lại sau khi sửa)
