@@ -410,6 +410,7 @@ class VLM_Admin {
 						<label class="vlm-block"><input type="checkbox" name="vlm[scan_terms]" value="1" <?php checked( $s['scan_terms'] ); ?>> Mô tả danh mục / taxonomy (tour-category, cruise-category…)</label>
 						<label class="vlm-block"><input type="checkbox" name="vlm[scan_autolinks]" value="1" <?php checked( $s['scan_autolinks'] ); ?>> Rule của Autolinks Manager <?php echo VLM_Sources::autolinks_table() ? '' : '<span class="vlm-sub">(không phát hiện bảng dữ liệu)</span>'; ?></label>
 						<label class="vlm-block"><input type="checkbox" name="vlm[scan_images]" value="1" <?php checked( $s['scan_images'] ); ?>> Ảnh nội bộ (thẻ &lt;img src&gt;)</label>
+						<label class="vlm-block"><input type="checkbox" name="vlm[include_hidden]" value="1" <?php checked( $s['include_hidden'] ); ?>> Quét cả nội dung WordPress cũ của bài đã dựng bằng Bricks <span class="vlm-sub">(phần này bị Bricks giấu, khách không thấy — mặc định bỏ qua)</span></label>
 					</td></tr>
 					<tr><th>Cách kiểm tra trạng thái</th><td>
 						<label class="vlm-block"><input type="radio" name="vlm[check_mode]" value="hybrid" <?php checked( $s['check_mode'], 'hybrid' ); ?>> <strong>Kết hợp</strong> — gửi request HTTP thật; nếu bị tường lửa chặn thì tự dò nội bộ (khuyên dùng)</label>

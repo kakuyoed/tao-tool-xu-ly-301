@@ -20,6 +20,7 @@ class VLM_Settings {
 			'scan_meta'         => 1,
 			'scan_autolinks'    => 1,
 			'scan_images'       => 1,
+			'include_hidden'    => 0,
 			'auto_purge'        => 1,
 			'check_mode'        => 'hybrid', // hybrid | internal.
 			'timeout'           => 10,
@@ -52,7 +53,7 @@ class VLM_Settings {
 		if ( ! $out['post_statuses'] ) {
 			$out['post_statuses'] = array( 'publish' );
 		}
-		foreach ( array( 'scan_menus', 'scan_terms', 'scan_meta', 'scan_autolinks', 'scan_images', 'auto_purge', 'cron_enabled', 'notify_enabled' ) as $k ) {
+		foreach ( array( 'scan_menus', 'scan_terms', 'scan_meta', 'scan_autolinks', 'scan_images', 'include_hidden', 'auto_purge', 'cron_enabled', 'notify_enabled' ) as $k ) {
 			$out[ $k ] = empty( $input[ $k ] ) ? 0 : 1;
 		}
 		$out['check_mode']        = ( isset( $input['check_mode'] ) && 'internal' === $input['check_mode'] ) ? 'internal' : 'hybrid';

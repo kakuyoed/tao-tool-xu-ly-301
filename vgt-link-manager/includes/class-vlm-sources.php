@@ -370,6 +370,19 @@ class VLM_Sources {
 		return (string) $value;
 	}
 
+	/**
+	 * True when the WordPress content of a post is not shown on the site: the post is built
+	 * with Bricks, and Bricks renders its own data instead of post_content.
+	 */
+	public static function is_hidden_content( $type, $field, $post_id ) {
+		$hidden = false;
+		if ( 'post' === $type && 'post_content' === $field && $post_id ) {
+			$data   = get_post_meta( $post_id, '_bricks_page_content_2', true );
+			$hidden = 'bricks' === get_post_meta( $post_id, '_bricks_editor_mode', true ) && ! empty( $data );
+		}
+		return (bool) apply_filters( 'vlm_is_hidden_content', $hidden, $type, $field, $post_id );
+	}
+
 	/** True when a value cannot be safely rewritten (serialized PHP objects of unknown classes). */
 	public static function is_unsafe_raw( $type, $raw ) {
 		if ( ! in_array( $type, array( 'postmeta', 'termmeta' ), true ) ) {

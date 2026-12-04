@@ -182,6 +182,10 @@ class VLM_Scanner {
 		if ( null === $raw || '' === $raw ) {
 			return 0;
 		}
+		$hidden = VLM_Sources::is_hidden_content( $type, $field, (int) $object_id );
+		if ( $hidden && ! VLM_Settings::get( 'include_hidden' ) ) {
+			return 0;
+		}
 		$value = VLM_Sources::decode( $type, $raw );
 		$items = VLM_Extractor::from_value( $value, $field );
 		foreach ( $items as $it ) {
@@ -197,6 +201,7 @@ class VLM_Scanner {
 					'raw_url'     => $it['raw'],
 					'tag'         => $it['tag'],
 					'anchor'      => $it['anchor'],
+					'hidden'      => $hidden ? 1 : 0,
 					'scan_id'     => (int) $scan_id,
 				)
 			);

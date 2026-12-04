@@ -55,6 +55,7 @@ Mỗi lần sửa, plugin lưu nguyên dữ liệu cũ của từng nguồn (n�
   - Bấm **"N nguồn · M chỗ ▾"** để mở lượt ra và **Hoàn tác nguồn này** cho từng bài riêng lẻ.
 - **An toàn:** nếu một nguồn đã bị sửa tiếp sau lượt đó (sửa tay trong editor hoặc một lượt sửa sau), plugin **không** hoàn tác, để khỏi ghi đè mất phần sửa sau, và báo rõ nguồn nào bị vướng. Khi hoàn tác cả lượt, nếu có một nguồn bị vướng thì cả lượt giữ nguyên, không khôi phục nửa vời. Cách xử lý: hoàn tác từ lượt mới nhất trở về.
 ### Lưu ý
+- **Bài dựng bằng Bricks** (có nút "Edit with Bricks"): Bricks hiển thị dữ liệu của nó và **giấu nội dung WordPress cũ** (`post_content`). Link nằm trong phần bị giấu thì khách không thấy, nên mặc định plugin **bỏ qua**. Muốn dọn cả phần đó thì bật **Cài đặt → Quét cả nội dung WordPress cũ của bài đã dựng bằng Bricks**; các vị trí này có nhãn "Không hiển thị ngoài trang (bài dùng Bricks)".
 - Element **Code** của Bricks (có chữ ký bảo mật) và các ô custom CSS/JS **không bị đọc hay sửa**, vì sửa vào sẽ làm Bricks ngừng hiển thị element đó. Link nằm trong element Code thì phải sửa tay.
 - Plugin ghi thẳng vào database nên không chạy các hook "lưu bài". Ngày "cập nhật" của bài vẫn được đổi, nhưng số liệu internal link trong Rank Math chỉ cập nhật ở lần lưu bài tiếp theo.
 - Link do **Autolinks Manager** tự chèn: không gỡ được bằng nút "Gỡ link" mà phải tắt rule trong Autolinks Manager. Còn **Thay URL** thì sửa thẳng URL trong rule.

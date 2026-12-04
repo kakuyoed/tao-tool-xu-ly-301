@@ -72,6 +72,7 @@ class VLM_DB {
   raw_url text NOT NULL,
   tag varchar(10) NOT NULL DEFAULT 'a',
   anchor varchar(255) NOT NULL DEFAULT '',
+  hidden tinyint(1) NOT NULL DEFAULT 0,
   scan_id int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY link_id (link_id),

@@ -362,7 +362,8 @@ class VLM_List_Table extends WP_List_Table {
 			}
 			$h .= '<tr>';
 			$h .= '<td><span class="vlm-sub">' . esc_html( $d['type_label'] ) . '</span><br><strong>' . esc_html( $d['label'] ) . '</strong>' . self::source_url_html( $d ) . '<div class="vlm-sub">' . implode( ' | ', $links ) . '</div></td>';
-			$h .= '<td>' . esc_html( $d['field_label'] ) . ( 'img' === $in->tag ? ' <span class="vlm-tag vlm-tag-img">Ảnh</span>' : '' ) . '</td>';
+			$h .= '<td>' . esc_html( $d['field_label'] ) . ( 'img' === $in->tag ? ' <span class="vlm-tag vlm-tag-img">Ảnh</span>' : '' )
+				. ( ! empty( $in->hidden ) ? '<div><span class="vlm-tag vlm-tag-mal" title="Bài này dựng bằng Bricks nên nội dung WordPress cũ không được hiển thị. Link ở đây khách không thấy.">Không hiển thị ngoài trang (bài dùng Bricks)</span></div>' : '' ) . '</td>';
 			$h .= '<td>' . esc_html( $in->anchor ) . '</td>';
 			$h .= '<td><code>' . esc_html( $in->raw_url ) . '</code></td>';
 			$h .= '<td>' . self::action_buttons( $link, (int) $in->id, $in->tag ) . '</td>';
