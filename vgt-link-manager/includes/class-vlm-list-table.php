@@ -330,6 +330,17 @@ class VLM_List_Table extends WP_List_Table {
 		return '<div class="vlm-actions">' . implode( '', $b ) . '</div>';
 	}
 
+	/** The page address of a source (post / tour / term), shown under its title. */
+	public static function source_url_html( array $d ) {
+		if ( ! empty( $d['view'] ) ) {
+			return '<div class="vlm-src-url"><a href="' . esc_url( $d['view'] ) . '" target="_blank" rel="noopener">' . esc_html( rawurldecode( $d['view'] ) ) . '</a></div>';
+		}
+		if ( ! empty( $d['status_note'] ) ) {
+			return '<div class="vlm-sub">' . esc_html( $d['status_note'] ) . '</div>';
+		}
+		return '';
+	}
+
 	/** HTML for the list of places where a link appears. */
 	public static function instances_html( $link ) {
 		$rows = VLM_DB::get_instances( $link->id );
@@ -350,7 +361,7 @@ class VLM_List_Table extends WP_List_Table {
 				$links[] = '<a href="' . esc_url( $d['view'] ) . '" target="_blank">Xem</a>';
 			}
 			$h .= '<tr>';
-			$h .= '<td><span class="vlm-sub">' . esc_html( $d['type_label'] ) . '</span><br><strong>' . esc_html( $d['label'] ) . '</strong><div class="vlm-sub">' . implode( ' | ', $links ) . '</div></td>';
+			$h .= '<td><span class="vlm-sub">' . esc_html( $d['type_label'] ) . '</span><br><strong>' . esc_html( $d['label'] ) . '</strong>' . self::source_url_html( $d ) . '<div class="vlm-sub">' . implode( ' | ', $links ) . '</div></td>';
 			$h .= '<td>' . esc_html( $d['field_label'] ) . ( 'img' === $in->tag ? ' <span class="vlm-tag vlm-tag-img">Ảnh</span>' : '' ) . '</td>';
 			$h .= '<td>' . esc_html( $in->anchor ) . '</td>';
 			$h .= '<td><code>' . esc_html( $in->raw_url ) . '</code></td>';

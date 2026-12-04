@@ -66,3 +66,5 @@ a.vlm-card:hover { background: #f6f7f7; color: #1d2327; }
 .vlm-log tr.vlm-batch-undone > td { opacity: .55; }
 .vlm-log code { word-break: break-all; font-size: 11px; }
 .vlm-flash .vlm-undo-batch, .notice .vlm-undo-batch { margin-left: 8px; vertical-align: middle; }
+.vlm-src-url { font-size: 12px; word-break: break-all; margin: 2px 0; }
+.vlm-src-url a { color: #2c3338; }

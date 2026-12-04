@@ -396,6 +396,7 @@ class VLM_Sources {
 			'edit'        => '',
 			'view'        => '',
 			'builder'     => '',
+			'status_note' => '',
 		);
 		$oid = (int) $inst->object_id;
 
@@ -423,6 +424,11 @@ class VLM_Sources {
 				$out['edit']       = (string) get_edit_post_link( $oid, 'raw' );
 				if ( 'publish' === $post->post_status && is_post_type_viewable( $post->post_type ) ) {
 					$out['view'] = (string) get_permalink( $oid );
+				} elseif ( 'bricks_template' === $post->post_type ) {
+					$out['status_note'] = '(Bricks template — dùng chung cho nhiều trang)';
+				} elseif ( 'publish' !== $post->post_status ) {
+					$status             = get_post_status_object( $post->post_status );
+					$out['status_note'] = '(chưa có đường dẫn công khai — trạng thái: ' . ( $status ? $status->label : $post->post_status ) . ')';
 				}
 				if ( 0 === strpos( $inst->field, '_bricks_' ) || get_post_meta( $oid, '_bricks_editor_mode', true ) === 'bricks' ) {
 					$link = 'bricks_template' === $post->post_type ? get_permalink( $oid ) : $out['view'];

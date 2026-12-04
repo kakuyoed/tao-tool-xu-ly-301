@@ -339,7 +339,7 @@ class VLM_Admin {
 						<?php $desc = VLM_Sources::describe( $r ); ?>
 						<tr class="vlm-batch-item" data-parent="<?php echo esc_attr( $b->bk ); ?>" id="vlm-log-<?php echo (int) $r->id; ?>" style="display:none">
 							<td></td>
-							<td colspan="2"><?php echo $desc['edit'] ? '<a href="' . esc_url( $desc['edit'] ) . '" target="_blank">' . esc_html( $r->source_label ) . '</a>' : esc_html( $r->source_label ); ?><div class="vlm-sub"><?php echo esc_html( $desc['field_label'] ); ?></div></td>
+							<td colspan="2"><?php echo $desc['edit'] ? '<a href="' . esc_url( $desc['edit'] ) . '" target="_blank">' . esc_html( $r->source_label ) . '</a>' : esc_html( $r->source_label ); ?><?php echo VLM_List_Table::source_url_html( $desc ); // phpcs:ignore ?><div class="vlm-sub"><?php echo esc_html( $desc['field_label'] ); ?></div></td>
 							<td><code><?php echo esc_html( $r->link_url ); ?></code><br>→ <?php echo $r->new_url ? '<code>' . esc_html( $r->new_url ) . '</code>' : '<span class="vlm-sub">(gỡ bỏ)</span>'; ?></td>
 							<td><?php echo (int) $r->occurrences; ?> chỗ</td>
 							<td>
@@ -472,7 +472,7 @@ class VLM_Admin {
 		header( 'Content-Disposition: attachment; filename=internal-links-' . gmdate( 'Ymd-His' ) . '.csv' );
 		$out = fopen( 'php://output', 'w' );
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore — UTF-8 BOM for Excel.
-		fputcsv( $out, array( 'URL', 'Trạng thái', 'Mã', 'URL đích / sửa thành', 'Mã đích', 'Số lần xuất hiện', 'Nguồn', 'Vị trí', 'Anchor', 'Ghi chú', 'Kiểm tra lúc' ) );
+		fputcsv( $out, array( 'URL', 'Trạng thái', 'Mã', 'URL đích / sửa thành', 'Mã đích', 'Số lần xuất hiện', 'Nguồn', 'Đường dẫn nguồn', 'Vị trí', 'Anchor', 'Ghi chú', 'Kiểm tra lúc' ) );
 		foreach ( $rows as $r ) {
 			foreach ( VLM_DB::get_instances( $r->id ) as $in ) {
 				$d = VLM_Sources::describe( $in );
@@ -486,6 +486,7 @@ class VLM_Admin {
 						$r->final_code,
 						$r->occurrences,
 						$d['type_label'] . ': ' . $d['label'],
+						$d['view'] ? rawurldecode( $d['view'] ) : '',
 						$d['field_label'],
 						$in->anchor,
 						$r->check_note,
