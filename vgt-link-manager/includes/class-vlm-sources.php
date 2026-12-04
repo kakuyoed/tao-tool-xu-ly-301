@@ -260,8 +260,21 @@ class VLM_Sources {
 		return null;
 	}
 
-	/** Write a raw string back. */
+	/** Write a raw string back, then purge the page cache of what changed. */
 	public static function write( $type, $source_id, $field, $raw ) {
+		global $wpdb;
+		$ok = self::write_raw( $type, $source_id, $field, $raw );
+		if ( $ok ) {
+			$post_id = 0;
+			if ( 'postmeta' === $type ) {
+				$post_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_id = %d", (int) $source_id ) );
+			}
+			VLM_Cache::after_write( $type, (int) $source_id, $post_id );
+		}
+		return $ok;
+	}
+
+	private static function write_raw( $type, $source_id, $field, $raw ) {
 		global $wpdb;
 		$source_id = (int) $source_id;
 		switch ( $type ) {

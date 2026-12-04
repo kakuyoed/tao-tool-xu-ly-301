@@ -429,6 +429,10 @@ class VLM_Admin {
 						<textarea id="vlm-excl" name="vlm[exclude_meta_keys]" rows="6" class="large-text code"><?php echo esc_textarea( $s['exclude_meta_keys'] ); ?></textarea>
 						<p class="description">Mỗi dòng một meta key, hỗ trợ dấu * ở cuối.</p>
 					</td></tr>
+					<tr><th>Cache trang</th><td>
+						<label class="vlm-block"><input type="checkbox" name="vlm[auto_purge]" value="1" <?php checked( $s['auto_purge'] ); ?>> Tự xoá cache sau khi sửa / hoàn tác (Jetpack Boost, LiteSpeed, WP Rocket, W3 Total Cache, WP Super Cache, SiteGround, WP Fastest Cache, Hummingbird)</label>
+						<p class="description">Sửa trong bài → xoá cache bài đó. Sửa menu, header/footer Bricks, mô tả danh mục, rule Autolinks → xoá cache toàn site. Cache của CDN / hosting (Cloudflare, cache máy chủ) phải xoá tay.</p>
+					</td></tr>
 					<tr><th>Quét tự động</th><td>
 						<label class="vlm-block"><input type="checkbox" name="vlm[cron_enabled]" value="1" <?php checked( $s['cron_enabled'] ); ?>> Quét toàn bộ site mỗi tuần (WP-Cron)</label>
 						<label class="vlm-block"><input type="checkbox" name="vlm[notify_enabled]" value="1" <?php checked( $s['notify_enabled'] ); ?>> Gửi email khi phát hiện link 4xx/5xx mới</label>
@@ -568,7 +572,7 @@ class VLM_Admin {
 		);
 		$r = VLM_Fixer::apply( $link_id, $op, $args, $inst );
 		$msg = $r['ok']
-			? sprintf( '%s: đã sửa %d chỗ trong %d nguồn dữ liệu.', VLM_Fixer::op_label( $op ), $r['occurrences'], $r['sources'] )
+			? sprintf( '%s: đã sửa %d chỗ trong %d nguồn dữ liệu.', VLM_Fixer::op_label( $op ), $r['occurrences'], $r['sources'] ) . ( VLM_Settings::get( 'auto_purge' ) ? ' Đã xoá cache trang.' : '' )
 			: VLM_Fixer::op_label( $op ) . ': không có thay đổi nào.';
 		$payload = self::row_payload( $link_id, array( 'ok' => $r['ok'], 'message' => $msg, 'details' => $r['messages'], 'batch' => $r['batch'] ) );
 		wp_send_json_success( $payload );

@@ -56,11 +56,11 @@ Mỗi lần sửa, plugin lưu nguyên dữ liệu cũ của từng nguồn (n�
 - **An toàn:** nếu một nguồn đã bị sửa tiếp sau lượt đó (sửa tay trong editor hoặc một lượt sửa sau), plugin **không** hoàn tác, để khỏi ghi đè mất phần sửa sau, và báo rõ nguồn nào bị vướng. Khi hoàn tác cả lượt, nếu có một nguồn bị vướng thì cả lượt giữ nguyên, không khôi phục nửa vời. Cách xử lý: hoàn tác từ lượt mới nhất trở về.
 ### Lưu ý
 - Element **Code** của Bricks (có chữ ký bảo mật) và các ô custom CSS/JS **không bị đọc hay sửa**, vì sửa vào sẽ làm Bricks ngừng hiển thị element đó. Link nằm trong element Code thì phải sửa tay.
-- Plugin ghi thẳng vào database nên không chạy các hook "lưu bài". Hệ quả: số liệu internal link trong Rank Math và ngày "cập nhật" của bài chưa đổi cho tới lần lưu bài tiếp theo.
+- Plugin ghi thẳng vào database nên không chạy các hook "lưu bài". Ngày "cập nhật" của bài vẫn được đổi, nhưng số liệu internal link trong Rank Math chỉ cập nhật ở lần lưu bài tiếp theo.
 - Link do **Autolinks Manager** tự chèn: không gỡ được bằng nút "Gỡ link" mà phải tắt rule trong Autolinks Manager. Còn **Thay URL** thì sửa thẳng URL trong rule.
 - Bricks link kiểu **internal (chọn bài theo ID)** và **dynamic data** (`{post_url}`) luôn trỏ đúng bài nên không được liệt kê.
 - Gỡ link trong **nút Gutenberg** (wp:button) chỉ để lại chữ. Khi mở bài, editor có thể báo block lỗi; bấm "Attempt recovery" là xong.
-- Plugin ghi thẳng vào database. Nếu dùng plugin cache trang (WP Rocket, LiteSpeed…), hãy xoá cache sau khi sửa hàng loạt.
+- **Cache trang:** sửa hoặc hoàn tác xong, plugin tự xoá cache (Jetpack Boost, LiteSpeed, WP Rocket, W3 Total Cache, WP Super Cache, SiteGround, WP Fastest Cache, Hummingbird). Sửa trong bài thì xoá cache bài đó; sửa menu, header/footer Bricks, mô tả danh mục hoặc rule Autolinks thì xoá cache toàn site. Cache của **CDN / hosting** (Cloudflare, cache máy chủ) thì phải xoá tay. Tắt/bật trong Cài đặt → Cache trang.
 
 ## Quét tự động
 - Mặc định quét toàn bộ site **mỗi tuần** (02:00) qua WP-Cron. Nếu có link **4xx/5xx mới** thì gửi email cho admin (đổi email nhận trong Cài đặt).
