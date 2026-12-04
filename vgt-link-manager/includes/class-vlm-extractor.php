@@ -13,6 +13,16 @@ class VLM_Extractor {
 	const URL_KEYS = array( 'url', 'link', 'href', 'src', 'full', 'permalink' );
 
 	/**
+	 * Keys never read or rewritten: Bricks "Code" element content is protected by a code
+	 * signature (editing it would stop the element from rendering), and custom CSS/JS.
+	 */
+	const SKIP_KEYS = array( 'code', 'signature', 'javascriptCode', 'cssCode', 'customCss', 'customScriptsHeader', 'customScriptsBodyHeader', 'customScriptsBodyFooter' );
+
+	public static function skip_key( $k ) {
+		return is_string( $k ) && in_array( $k, self::SKIP_KEYS, true );
+	}
+
+	/**
 	 * @param mixed  $value Raw value (string, or array from maybe_unserialize).
 	 * @param string $field Field / meta key name.
 	 * @return array[] Each: raw, tag (a|img|plain), anchor, parsed.
@@ -38,6 +48,9 @@ class VLM_Extractor {
 			foreach ( $node as $k => $v ) {
 				// Bricks image arrays repeat the same URL in "full" and "url".
 				if ( 'full' === $k && isset( $node['url'] ) && $node['url'] === $v ) {
+					continue;
+				}
+				if ( self::skip_key( $k ) ) {
 					continue;
 				}
 				self::walk( $v, (string) $k, $ctx, $out, $field );

@@ -325,6 +325,9 @@ class VLM_Fixer {
 				}
 			}
 			foreach ( $node as $k => $v ) {
+				if ( VLM_Extractor::skip_key( $k ) ) {
+					continue;
+				}
 				$r = self::transform( $v, $key, $op, $ctx, $count );
 				if ( self::REMOVE === $r ) {
 					unset( $node[ $k ] );
