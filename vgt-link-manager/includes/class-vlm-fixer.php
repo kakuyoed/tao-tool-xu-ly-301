@@ -14,6 +14,18 @@ class VLM_Fixer {
 
 	const OPS = array( 'replace', 'replace_final', 'fix_malformed', 'unlink', 'remove_image', 'replace_image' );
 
+	/** Current batch ("lượt"): every change made by one click / one bulk action shares an id. */
+	private static $batch = '';
+
+	public static function begin_batch() {
+		self::$batch = 'b' . gmdate( 'YmdHis' ) . strtolower( wp_generate_password( 6, false, false ) );
+		return self::$batch;
+	}
+
+	public static function end_batch() {
+		self::$batch = '';
+	}
+
 	public static function op_label( $op ) {
 		$map = array(
 			'replace'       => 'Thay URL',
@@ -35,7 +47,7 @@ class VLM_Fixer {
 	 * @return array{ok:bool, sources:int, occurrences:int, messages:string[]}
 	 */
 	public static function apply( $link_id, $op, array $args = array(), $instance_id = 0 ) {
-		$res  = array( 'ok' => false, 'sources' => 0, 'occurrences' => 0, 'messages' => array() );
+		$res  = array( 'ok' => false, 'sources' => 0, 'occurrences' => 0, 'messages' => array(), 'batch' => '' );
 		$link = VLM_DB::get_link( $link_id );
 		if ( ! $link ) {
 			$res['messages'][] = 'Không tìm thấy link (có thể đã được xử lý).';
@@ -99,6 +111,12 @@ class VLM_Fixer {
 			$groups[ $in->source_type . '|' . $in->source_id . '|' . $in->field ] = $in;
 		}
 
+		$own_batch = ( '' === self::$batch );
+		if ( $own_batch ) {
+			self::begin_batch();
+		}
+		$res['batch'] = self::$batch;
+
 		foreach ( $groups as $in ) {
 			$desc = VLM_Sources::describe( $in );
 			$name = $desc['type_label'] . ': ' . $desc['label'];
@@ -143,7 +161,13 @@ class VLM_Fixer {
 			$res['occurrences'] += $count;
 		}
 
+		if ( $own_batch ) {
+			self::end_batch();
+		}
 		$res['ok'] = $res['sources'] > 0;
+		if ( ! $res['ok'] ) {
+			$res['batch'] = '';
+		}
 		do_action( 'vlm_after_fix', $link, $op, $ctx, $res );
 		return $res;
 	}
@@ -155,6 +179,7 @@ class VLM_Fixer {
 			array(
 				'created_at'   => current_time( 'mysql' ),
 				'user_id'      => get_current_user_id(),
+				'batch_id'     => self::$batch,
 				'action'       => $op,
 				'link_url'     => $old_url,
 				'new_url'      => $new_url,
@@ -197,6 +222,68 @@ class VLM_Fixer {
 		$wpdb->update( VLM_DB::log(), array( 'undone' => 1 ), array( 'id' => (int) $row->id ) );
 		VLM_Scanner::rescan_source( $row->source_type, (int) $row->source_id, $row->field, (int) $row->object_id );
 		return array( 'ok' => true, 'message' => 'Đã hoàn tác.' );
+	}
+
+	/**
+	 * Undo every change of one batch ("lượt"). All-or-nothing: if any source was edited
+	 * after the batch, nothing is restored.
+	 *
+	 * @return array{ok:bool, message:string, undone:int, sources:int}
+	 */
+	public static function undo_batch( $batch_id ) {
+		global $wpdb;
+		$batch_id = (string) $batch_id;
+		$out      = array( 'ok' => false, 'message' => '', 'undone' => 0, 'sources' => 0 );
+		if ( '' === $batch_id ) {
+			$out['message'] = 'Thiếu mã lượt.';
+			return $out;
+		}
+		if ( 0 === strpos( $batch_id, 'r' ) && ctype_digit( substr( $batch_id, 1 ) ) ) {
+			// Old log rows (before batches existed) are their own batch.
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . VLM_DB::log() . " WHERE id = %d AND batch_id = '' AND undone = 0", (int) substr( $batch_id, 1 ) ) ); // phpcs:ignore
+		} else {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . VLM_DB::log() . ' WHERE batch_id = %s AND undone = 0 ORDER BY id DESC', $batch_id ) ); // phpcs:ignore
+		}
+		if ( ! $rows ) {
+			$out['message'] = 'Lượt này đã được hoàn tác hoặc không tồn tại.';
+			return $out;
+		}
+
+		// Pre-check: the newest change of each source in this batch must still be the current data.
+		$latest = array();
+		foreach ( $rows as $r ) {
+			$k = $r->source_type . '|' . $r->source_id . '|' . $r->field;
+			if ( ! isset( $latest[ $k ] ) ) {
+				$latest[ $k ] = $r;
+			}
+		}
+		$bad = array();
+		foreach ( $latest as $r ) {
+			$cur = VLM_Sources::read( $r->source_type, $r->source_id, $r->field );
+			if ( null === $cur || (string) $cur !== (string) $r->new_value ) {
+				$bad[] = $r->source_label;
+			}
+		}
+		if ( $bad ) {
+			$out['message'] = 'Không hoàn tác được vì các nguồn sau đã bị sửa tiếp sau lượt này: ' . implode( '; ', array_unique( $bad ) ) . '. Hãy hoàn tác các lượt mới hơn trước, hoặc sửa tay.';
+			return $out;
+		}
+
+		$fails = array();
+		foreach ( $rows as $r ) {
+			$u = self::undo( $r->id );
+			if ( $u['ok'] ) {
+				$out['undone']++;
+			} else {
+				$fails[] = $r->source_label . ': ' . $u['message'];
+			}
+		}
+		$out['sources'] = count( $latest );
+		$out['ok']      = $out['undone'] > 0 && ! $fails;
+		$out['message'] = $fails
+			? 'Hoàn tác được ' . $out['undone'] . ' thay đổi, lỗi: ' . implode( '; ', $fails )
+			: sprintf( 'Đã hoàn tác cả lượt: khôi phục %d nguồn dữ liệu.', $out['sources'] );
+		return $out;
 	}
 
 	/* ------------------------------------------------------------------ *

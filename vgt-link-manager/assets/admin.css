@@ -60,3 +60,9 @@ a.vlm-card:hover { background: #f6f7f7; color: #1d2327; }
 	.vlm-card { min-width: calc(50% - 6px); box-sizing: border-box; }
 	.vlm-progress { width: 100%; }
 }
+
+.vlm-log tr.vlm-batch > td { background: #fff; border-top: 1px solid #dcdcde; }
+.vlm-log tr.vlm-batch-item > td { background: #f6f7f7; font-size: 12px; }
+.vlm-log tr.vlm-batch-undone > td { opacity: .55; }
+.vlm-log code { word-break: break-all; font-size: 11px; }
+.vlm-flash .vlm-undo-batch, .notice .vlm-undo-batch { margin-left: 8px; vertical-align: middle; }

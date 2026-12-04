@@ -43,9 +43,17 @@ Muốn mã trạng thái HTTP chính xác tuyệt đối, có hai cách: whiteli
 | Mọi link | **Kiểm tra lại**, **Bỏ qua** (ẩn khỏi danh sách và email). |
 
 - Bấm **"N vị trí ▾"** để xem link nằm ở bài nào, trường nào, anchor text gì. Từ đó có thể sửa riêng từng nguồn, mở trang sửa bài hoặc mở Bricks.
-- **Nhật ký thay đổi** lưu nguyên dữ liệu cũ của từng nguồn. Nút **Hoàn tác** chỉ chạy khi dữ liệu chưa bị sửa thêm sau đó, nên hãy hoàn tác từ mới nhất trở về.
 - **Xuất CSV** để gửi team SEO.
 
+## Hoàn tác (back lại sau khi sửa)
+
+Mỗi lần sửa, plugin lưu nguyên dữ liệu cũ của từng nguồn (nội dung bài, dữ liệu Bricks, Meta Box, menu, mô tả danh mục, rule Autolinks), nên khôi phục được chính xác.
+
+- **Hoàn tác ngay:** sửa xong, thông báo phía trên có nút **Hoàn tác**; bấm là trở lại như cũ. Thao tác hàng loạt cũng có nút **Hoàn tác lượt này**.
+- **Nhật ký thay đổi** (menu Internal Links → Nhật ký thay đổi): mỗi **lượt** là một lần bấm sửa hoặc một lần thao tác hàng loạt.
+  - **Hoàn tác lượt này**: khôi phục mọi nguồn trong lượt bằng một lần bấm.
+  - Bấm **"N nguồn · M chỗ ▾"** để mở lượt ra và **Hoàn tác nguồn này** cho từng bài riêng lẻ.
+- **An toàn:** nếu một nguồn đã bị sửa tiếp sau lượt đó (sửa tay trong editor hoặc một lượt sửa sau), plugin **không** hoàn tác, để khỏi ghi đè mất phần sửa sau, và báo rõ nguồn nào bị vướng. Khi hoàn tác cả lượt, nếu có một nguồn bị vướng thì cả lượt giữ nguyên, không khôi phục nửa vời. Cách xử lý: hoàn tác từ lượt mới nhất trở về.
 ### Lưu ý
 - Link do **Autolinks Manager** tự chèn: không gỡ được bằng nút "Gỡ link" mà phải tắt rule trong Autolinks Manager. Còn **Thay URL** thì sửa thẳng URL trong rule.
 - Bricks link kiểu **internal (chọn bài theo ID)** và **dynamic data** (`{post_url}`) luôn trỏ đúng bài nên không được liệt kê.

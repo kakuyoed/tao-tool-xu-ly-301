@@ -85,6 +85,7 @@ class VLM_DB {
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   created_at datetime NOT NULL,
   user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  batch_id varchar(40) NOT NULL DEFAULT '',
   action varchar(30) NOT NULL,
   link_url text NULL,
   new_url text NULL,
@@ -98,7 +99,8 @@ class VLM_DB {
   new_value longtext NULL,
   undone tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
-  KEY created_at (created_at)
+  KEY created_at (created_at),
+  KEY batch_id (batch_id)
 ) {$charset};"
 		);
 

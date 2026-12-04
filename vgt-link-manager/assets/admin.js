@@ -10,8 +10,12 @@
 		return $('<div>').text(s == null ? '' : String(s)).html();
 	}
 
-	function notice(text, type, details) {
-		var html = '<div class="notice notice-' + (type || 'success') + ' is-dismissible vlm-flash"><p>' + esc(text) + '</p>';
+	function notice(text, type, details, batch) {
+		var html = '<div class="notice notice-' + (type || 'success') + ' is-dismissible vlm-flash"><p>' + esc(text);
+		if (batch) {
+			html += ' <button type="button" class="button button-small vlm-undo-batch" data-batch="' + esc(batch) + '">Hoàn tác</button>';
+		}
+		html += '</p>';
 		if (details && details.length) {
 			html += '<ul class="vlm-details">' + details.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>';
 		}
@@ -124,7 +128,7 @@
 		var d = res.data, $row = $('#vlm-row-' + id), wasOpen = $row.next('.vlm-inst-row').length > 0;
 		updateCounts(d.counts);
 		if (d.message) {
-			notice(d.message, d.ok === false ? 'warning' : 'success', d.details);
+			notice(d.message, d.ok === false ? 'warning' : 'success', d.details, d.ok ? d.batch : '');
 		}
 		$row.next('.vlm-inst-row').remove();
 		if (d.removed) {
@@ -310,6 +314,31 @@
 		}).always(function () {
 			$b.removeClass('updating-message');
 		});
+	});
+
+	/* ---------------- Undo a whole batch ("lượt") ---------------- */
+
+	$(document).on('click', '.vlm-undo-batch', function () {
+		var $b = $(this);
+		if (!window.confirm('Hoàn tác toàn bộ lượt sửa này? Mọi nguồn dữ liệu trong lượt sẽ trở về như trước khi sửa.')) { return; }
+		$b.prop('disabled', true).addClass('updating-message');
+		post('undo_batch', { batch: $b.data('batch') }).done(function (res) {
+			if (res && res.success) {
+				// The server keeps the message and shows it after reload.
+				window.location.reload();
+			} else {
+				notice((res && res.data && res.data.message) || 'Không hoàn tác được.', 'error');
+				$b.prop('disabled', false).removeClass('updating-message');
+			}
+		}).fail(function () {
+			notice('Lỗi kết nối, hãy thử lại.', 'error');
+			$b.prop('disabled', false).removeClass('updating-message');
+		});
+	});
+
+	$(document).on('click', '.vlm-batch-toggle', function () {
+		var bk = $(this).closest('tr').data('batch');
+		$('tr.vlm-batch-item').filter(function () { return String($(this).data('parent')) === String(bk); }).toggle();
 	});
 
 	/* Confirm destructive bulk actions. */

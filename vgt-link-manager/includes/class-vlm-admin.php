@@ -20,7 +20,7 @@ class VLM_Admin {
 		add_action( 'admin_post_vlm_save_settings', array( __CLASS__, 'save_settings' ) );
 		add_action( 'admin_post_vlm_export', array( __CLASS__, 'export_csv' ) );
 
-		foreach ( array( 'scan_start', 'scan_step', 'scan_cancel', 'fix', 'recheck', 'ignore', 'instances', 'search', 'undo' ) as $a ) {
+		foreach ( array( 'scan_start', 'scan_step', 'scan_cancel', 'fix', 'recheck', 'ignore', 'instances', 'search', 'undo', 'undo_batch' ) as $a ) {
 			add_action( 'wp_ajax_vlm_' . $a, array( __CLASS__, 'ajax_' . $a ) );
 		}
 	}
@@ -86,6 +86,7 @@ class VLM_Admin {
 		}
 		@set_time_limit( 300 ); // phpcs:ignore
 		$ids     = array_map( 'intval', (array) $_REQUEST['link_ids'] ); // phpcs:ignore
+		$batch   = VLM_Fixer::begin_batch();
 		$done    = 0;
 		$sources = 0;
 		$msgs    = array();
@@ -131,11 +132,20 @@ class VLM_Admin {
 					break;
 			}
 		}
+		VLM_Fixer::end_batch();
 		$notice = sprintf( '%s: đã xử lý %d link', VLM_Fixer::op_label( $action ), $done );
 		if ( $sources ) {
 			$notice .= sprintf( ', sửa %d nguồn dữ liệu', $sources );
 		}
-		set_transient( 'vlm_notice_' . get_current_user_id(), array( 'text' => $notice . '.', 'details' => array_slice( $msgs, 0, 30 ) ), 60 );
+		set_transient(
+			'vlm_notice_' . get_current_user_id(),
+			array(
+				'text'    => $notice . '.',
+				'details' => array_slice( $msgs, 0, 30 ),
+				'batch'   => $sources ? $batch : '',
+			),
+			60
+		);
 		wp_safe_redirect( remove_query_arg( array( 'action', 'action2', 'link_ids', '_wpnonce', '_wp_http_referer' ), wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=vlm-links' ) ) );
 		exit;
 	}
@@ -158,7 +168,11 @@ class VLM_Admin {
 			<hr class="wp-header-end">
 
 			<?php if ( $notice ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $notice['text'] ); ?></p>
+				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $notice['text'] ); ?>
+					<?php if ( ! empty( $notice['batch'] ) ) : ?>
+						<button type="button" class="button button-small vlm-undo-batch" data-batch="<?php echo esc_attr( $notice['batch'] ); ?>">Hoàn tác lượt này</button>
+					<?php endif; ?>
+				</p>
 				<?php if ( ! empty( $notice['details'] ) ) : ?>
 					<ul class="vlm-details"><?php foreach ( $notice['details'] as $d ) { echo '<li>' . esc_html( $d ) . '</li>'; } ?></ul>
 				<?php endif; ?>
@@ -259,43 +273,84 @@ class VLM_Admin {
 
 	public static function page_log() {
 		global $wpdb;
-		$table = VLM_DB::log();
-		$per   = 50;
-		$paged = max( 1, isset( $_GET['paged'] ) ? (int) $_GET['paged'] : 1 ); // phpcs:ignore
-		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ); // phpcs:ignore
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT id, created_at, user_id, action, link_url, new_url, source_type, source_id, object_id, field, source_label, occurrences, undone FROM {$table} ORDER BY id DESC LIMIT %d, %d", ( $paged - 1 ) * $per, $per ) ); // phpcs:ignore
+		$table  = VLM_DB::log();
+		$per    = 20;
+		$paged  = max( 1, isset( $_GET['paged'] ) ? (int) $_GET['paged'] : 1 ); // phpcs:ignore
+		$bkey   = "IF(batch_id = '', CONCAT('r', id), batch_id)";
+		$total  = (int) $wpdb->get_var( "SELECT COUNT(DISTINCT {$bkey}) FROM {$table}" ); // phpcs:ignore
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$batches = $wpdb->get_results( $wpdb->prepare( "SELECT {$bkey} AS bk, MAX(id) AS last_id, MIN(created_at) AS created_at, MAX(user_id) AS user_id, MAX(action) AS action, COUNT(*) AS n, SUM(undone) AS undone, SUM(occurrences) AS occ, COUNT(DISTINCT link_url) AS nlinks, MAX(link_url) AS link_url, MAX(new_url) AS new_url FROM {$table} GROUP BY bk ORDER BY last_id DESC LIMIT %d, %d", ( $paged - 1 ) * $per, $per ) );
+		$notice  = get_transient( 'vlm_notice_' . get_current_user_id() );
+		if ( $notice ) {
+			delete_transient( 'vlm_notice_' . get_current_user_id() );
+		}
 		?>
 		<div class="wrap vlm-wrap">
 			<h1>Nhật ký thay đổi</h1>
-			<p>Mỗi lần sửa đều lưu lại toàn bộ dữ liệu cũ. Bấm <strong>Hoàn tác</strong> để khôi phục (chỉ được khi dữ liệu chưa bị sửa thêm sau đó — hãy hoàn tác từ mới nhất trở về).</p>
+			<p>Mỗi <strong>lượt</strong> là một lần bấm sửa (hoặc một lần thao tác hàng loạt). Plugin lưu lại toàn bộ dữ liệu cũ, nên bấm <strong>Hoàn tác lượt này</strong> là mọi nguồn trong lượt trở về như trước. Có thể mở lượt ra để hoàn tác riêng từng nguồn.<br>
+			Nếu một nguồn đã bị sửa tiếp sau lượt đó, plugin sẽ không cho hoàn tác (để tránh mất phần sửa sau) — hãy hoàn tác từ lượt mới nhất trở về.</p>
+			<?php if ( $notice ) : ?>
+				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( $notice['text'] ); ?></p></div>
+			<?php endif; ?>
 			<div id="vlm-msg"></div>
-			<table class="widefat striped">
-				<thead><tr><th>Thời gian</th><th>Người sửa</th><th>Thao tác</th><th>Nguồn</th><th>Link cũ</th><th>Link mới</th><th>Số chỗ</th><th></th></tr></thead>
+			<table class="widefat vlm-log">
+				<thead><tr><th>Thời gian</th><th>Người sửa</th><th>Thao tác</th><th>Link cũ → link mới</th><th>Phạm vi</th><th></th></tr></thead>
 				<tbody>
-				<?php if ( ! $rows ) : ?>
-					<tr><td colspan="8">Chưa có thay đổi nào.</td></tr>
+				<?php if ( ! $batches ) : ?>
+					<tr><td colspan="6">Chưa có thay đổi nào.</td></tr>
 				<?php endif; ?>
-				<?php foreach ( $rows as $r ) : ?>
-					<?php
-					$u    = get_userdata( (int) $r->user_id );
-					$desc = VLM_Sources::describe( $r );
+				<?php
+				foreach ( $batches as $b ) :
+					$u         = get_userdata( (int) $b->user_id );
+					$all_done  = (int) $b->undone >= (int) $b->n;
+					$some_done = (int) $b->undone > 0 && ! $all_done;
+					if ( 0 === strpos( $b->bk, 'r' ) && ctype_digit( substr( $b->bk, 1 ) ) ) {
+						$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, action, link_url, new_url, source_type, source_id, object_id, field, source_label, occurrences, undone FROM {$table} WHERE id = %d", (int) substr( $b->bk, 1 ) ) ); // phpcs:ignore
+					} else {
+						$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, action, link_url, new_url, source_type, source_id, object_id, field, source_label, occurrences, undone FROM {$table} WHERE batch_id = %s ORDER BY id ASC", $b->bk ) ); // phpcs:ignore
+					}
 					?>
-					<tr id="vlm-log-<?php echo (int) $r->id; ?>">
-						<td><?php echo esc_html( mysql2date( 'd/m/Y H:i', $r->created_at ) ); ?></td>
+					<tr class="vlm-batch<?php echo $all_done ? ' vlm-batch-undone' : ''; ?>" data-batch="<?php echo esc_attr( $b->bk ); ?>">
+						<td><?php echo esc_html( mysql2date( 'd/m/Y H:i', $b->created_at ) ); ?></td>
 						<td><?php echo esc_html( $u ? $u->display_name : '—' ); ?></td>
-						<td><?php echo esc_html( VLM_Fixer::op_label( $r->action ) ); ?></td>
-						<td><?php echo $desc['edit'] ? '<a href="' . esc_url( $desc['edit'] ) . '" target="_blank">' . esc_html( $r->source_label ) . '</a>' : esc_html( $r->source_label ); ?><div class="vlm-sub"><?php echo esc_html( $desc['field_label'] ); ?></div></td>
-						<td><code><?php echo esc_html( $r->link_url ); ?></code></td>
-						<td><?php echo $r->new_url ? '<code>' . esc_html( $r->new_url ) . '</code>' : '<span class="vlm-sub">(gỡ bỏ)</span>'; ?></td>
-						<td><?php echo (int) $r->occurrences; ?></td>
+						<td><strong><?php echo esc_html( VLM_Fixer::op_label( $b->action ) ); ?></strong></td>
 						<td>
-							<?php if ( $r->undone ) : ?>
+							<?php if ( 1 === (int) $b->nlinks ) : ?>
+								<code><?php echo esc_html( $b->link_url ); ?></code><br>→ <?php echo $b->new_url ? '<code>' . esc_html( $b->new_url ) . '</code>' : '<span class="vlm-sub">(gỡ bỏ)</span>'; ?>
+							<?php else : ?>
+								<?php echo esc_html( (int) $b->nlinks ); ?> link khác nhau
+							<?php endif; ?>
+						</td>
+						<td>
+							<button type="button" class="button-link vlm-batch-toggle"><?php echo esc_html( sprintf( '%d nguồn · %d chỗ', count( $rows ), (int) $b->occ ) ); ?> ▾</button>
+						</td>
+						<td>
+							<?php if ( $all_done ) : ?>
 								<span class="vlm-sub">Đã hoàn tác</span>
 							<?php else : ?>
-								<button type="button" class="button vlm-undo" data-log="<?php echo (int) $r->id; ?>">Hoàn tác</button>
+								<button type="button" class="button vlm-undo-batch" data-batch="<?php echo esc_attr( $b->bk ); ?>">Hoàn tác lượt này</button>
+								<?php if ( $some_done ) : ?>
+									<div class="vlm-sub">Đã hoàn tác <?php echo (int) $b->undone; ?>/<?php echo (int) $b->n; ?></div>
+								<?php endif; ?>
 							<?php endif; ?>
 						</td>
 					</tr>
+					<?php foreach ( $rows as $r ) : ?>
+						<?php $desc = VLM_Sources::describe( $r ); ?>
+						<tr class="vlm-batch-item" data-parent="<?php echo esc_attr( $b->bk ); ?>" id="vlm-log-<?php echo (int) $r->id; ?>" style="display:none">
+							<td></td>
+							<td colspan="2"><?php echo $desc['edit'] ? '<a href="' . esc_url( $desc['edit'] ) . '" target="_blank">' . esc_html( $r->source_label ) . '</a>' : esc_html( $r->source_label ); ?><div class="vlm-sub"><?php echo esc_html( $desc['field_label'] ); ?></div></td>
+							<td><code><?php echo esc_html( $r->link_url ); ?></code><br>→ <?php echo $r->new_url ? '<code>' . esc_html( $r->new_url ) . '</code>' : '<span class="vlm-sub">(gỡ bỏ)</span>'; ?></td>
+							<td><?php echo (int) $r->occurrences; ?> chỗ</td>
+							<td>
+								<?php if ( $r->undone ) : ?>
+									<span class="vlm-sub">Đã hoàn tác</span>
+								<?php else : ?>
+									<button type="button" class="button button-small vlm-undo" data-log="<?php echo (int) $r->id; ?>">Hoàn tác nguồn này</button>
+								<?php endif; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
 				<?php endforeach; ?>
 				</tbody>
 			</table>
@@ -513,7 +568,7 @@ class VLM_Admin {
 		$msg = $r['ok']
 			? sprintf( '%s: đã sửa %d chỗ trong %d nguồn dữ liệu.', VLM_Fixer::op_label( $op ), $r['occurrences'], $r['sources'] )
 			: VLM_Fixer::op_label( $op ) . ': không có thay đổi nào.';
-		$payload = self::row_payload( $link_id, array( 'ok' => $r['ok'], 'message' => $msg, 'details' => $r['messages'] ) );
+		$payload = self::row_payload( $link_id, array( 'ok' => $r['ok'], 'message' => $msg, 'details' => $r['messages'], 'batch' => $r['batch'] ) );
 		wp_send_json_success( $payload );
 	}
 
@@ -577,6 +632,18 @@ class VLM_Admin {
 			}
 		}
 		wp_send_json_success( $out );
+	}
+
+	public static function ajax_undo_batch() {
+		self::guard();
+		$batch = isset( $_POST['batch'] ) ? sanitize_key( wp_unslash( $_POST['batch'] ) ) : '';
+		$r     = VLM_Fixer::undo_batch( $batch );
+		if ( $r['ok'] ) {
+			// Shown after the page reloads.
+			set_transient( 'vlm_notice_' . get_current_user_id(), array( 'text' => $r['message'], 'details' => array() ), 60 );
+			wp_send_json_success( $r );
+		}
+		wp_send_json_error( $r );
 	}
 
 	public static function ajax_undo() {
