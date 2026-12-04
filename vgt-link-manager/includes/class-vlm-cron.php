@@ -55,7 +55,7 @@ class VLM_Cron {
 			return;
 		}
 		$links = VLM_DB::links();
-		$rows  = $wpdb->get_results( "SELECT * FROM {$links} WHERE status_class IN ('broken','server_error') AND ignored = 0 AND notified = 0 ORDER BY occurrences DESC" ); // phpcs:ignore
+		$rows  = $wpdb->get_results( "SELECT * FROM {$links} WHERE status_class IN ('broken','server_error') AND ignored = 0 AND occurrences > 0 AND notified = 0 ORDER BY occurrences DESC" ); // phpcs:ignore
 		if ( ! $rows ) {
 			return;
 		}

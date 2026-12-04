@@ -183,17 +183,21 @@ class VLM_DB {
 		);
 	}
 
-	/** Delete links that no longer appear anywhere. */
+	/**
+	 * Delete links that no longer appear anywhere — except those a not-yet-undone change
+	 * replaced, so an undo shows them again instantly with their known status.
+	 */
 	public static function delete_orphan_links() {
 		global $wpdb;
 		$links = self::links();
-		$wpdb->query( "DELETE FROM {$links} WHERE occurrences = 0" ); // phpcs:ignore
+		$log   = self::log();
+		$wpdb->query( "DELETE l FROM {$links} l WHERE l.occurrences = 0 AND NOT EXISTS (SELECT 1 FROM {$log} g WHERE g.undone = 0 AND g.link_url = l.url)" ); // phpcs:ignore
 	}
 
 	public static function counts() {
 		global $wpdb;
 		$links = self::links();
-		$rows  = $wpdb->get_results( "SELECT status_class, COUNT(*) c, SUM(occurrences) o FROM {$links} WHERE ignored = 0 GROUP BY status_class" ); // phpcs:ignore
+		$rows  = $wpdb->get_results( "SELECT status_class, COUNT(*) c, SUM(occurrences) o FROM {$links} WHERE ignored = 0 AND occurrences > 0 GROUP BY status_class" ); // phpcs:ignore
 		$out   = array(
 			'all'          => 0,
 			'ok'           => 0,
@@ -211,7 +215,7 @@ class VLM_DB {
 			$out['all']             += (int) $r->c;
 			$out['occurrences']     += (int) $r->o;
 		}
-		$out['ignored'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$links} WHERE ignored = 1" ); // phpcs:ignore
+		$out['ignored'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$links} WHERE ignored = 1 AND occurrences > 0" ); // phpcs:ignore
 		return $out;
 	}
 }

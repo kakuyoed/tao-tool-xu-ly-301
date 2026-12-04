@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       VGT Internal Link Manager
  * Description:       Quản lý toàn bộ internal link trong site (bài viết, trang, tour, cruise, Bricks, Meta Box, danh mục, menu, Autolinks Manager): kiểm tra trạng thái 200/3xx/4xx, thay link, gỡ link, sửa link dị dạng, có nhật ký và hoàn tác.
- * Version:           1.1.2
+ * Version:           1.1.3
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            VietGo Travels
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'VLM_VERSION', '1.1.2' );
+define( 'VLM_VERSION', '1.1.3' );
 define( 'VLM_DB_VERSION', '2' );
 define( 'VLM_FILE', __FILE__ );
 define( 'VLM_DIR', plugin_dir_path( __FILE__ ) );

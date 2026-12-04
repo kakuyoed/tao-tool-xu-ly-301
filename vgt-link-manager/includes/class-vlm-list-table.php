@@ -122,7 +122,7 @@ class VLM_List_Table extends WP_List_Table {
 		$per_page = $this->get_items_per_page( 'vlm_per_page', 30 );
 		$paged    = $this->get_pagenum();
 
-		$where  = array( '1=1' );
+		$where  = array( 'l.occurrences > 0' );
 		$status = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : 'all'; // phpcs:ignore
 		if ( 'ignored' === $status ) {
 			$where[] = 'l.ignored = 1';

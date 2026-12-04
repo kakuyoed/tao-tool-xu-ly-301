@@ -254,7 +254,7 @@ class VLM_Admin {
 
 	private static function firewall_hint() {
 		global $wpdb;
-		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . VLM_DB::links() . " WHERE check_note LIKE '%chặn%' OR check_note LIKE '%chống bot%' OR check_note LIKE '%Lỗi kết nối%'" ); // phpcs:ignore
+		$n = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . VLM_DB::links() . " WHERE occurrences > 0 AND (check_note LIKE '%chặn%' OR check_note LIKE '%chống bot%' OR check_note LIKE '%Lỗi kết nối%')" ); // phpcs:ignore
 		if ( ! $n ) {
 			return;
 		}
@@ -459,9 +459,9 @@ class VLM_Admin {
 		}
 		check_admin_referer( 'vlm_export' );
 		$status = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : 'all';
-		$where  = 'ignored = 0';
+		$where  = 'ignored = 0 AND occurrences > 0';
 		if ( 'ignored' === $status ) {
-			$where = 'ignored = 1';
+			$where = 'ignored = 1 AND occurrences > 0';
 		} elseif ( 'all' !== $status ) {
 			$where .= $wpdb->prepare( ' AND status_class = %s', $status );
 		}
@@ -558,6 +558,7 @@ class VLM_Admin {
 
 	public static function ajax_fix() {
 		self::guard();
+		@set_time_limit( 300 ); // phpcs:ignore
 		$link_id = isset( $_POST['link'] ) ? (int) $_POST['link'] : 0;
 		$op      = isset( $_POST['op'] ) ? sanitize_key( $_POST['op'] ) : '';
 		$inst    = isset( $_POST['instance'] ) ? (int) $_POST['instance'] : 0;
@@ -637,6 +638,7 @@ class VLM_Admin {
 
 	public static function ajax_undo_batch() {
 		self::guard();
+		@set_time_limit( 300 ); // phpcs:ignore
 		$batch = isset( $_POST['batch'] ) ? sanitize_key( wp_unslash( $_POST['batch'] ) ) : '';
 		$r     = VLM_Fixer::undo_batch( $batch );
 		if ( $r['ok'] ) {
@@ -649,6 +651,7 @@ class VLM_Admin {
 
 	public static function ajax_undo() {
 		self::guard();
+		@set_time_limit( 300 ); // phpcs:ignore
 		$r = VLM_Fixer::undo( isset( $_POST['log'] ) ? (int) $_POST['log'] : 0 );
 		if ( $r['ok'] ) {
 			wp_send_json_success( $r );

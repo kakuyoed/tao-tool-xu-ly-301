@@ -53,7 +53,7 @@ class VLM_Scanner {
 			'message'   => '',
 		);
 		if ( 'check' === $job['phase'] ) {
-			$job['to_check'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . VLM_DB::links() . ' WHERE ignored = 0' ); // phpcs:ignore
+			$job['to_check'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . VLM_DB::links() . ' WHERE ignored = 0 AND occurrences > 0' ); // phpcs:ignore
 		}
 		update_option( self::OPTION, $job, false );
 		delete_option( self::LOCK );
@@ -130,7 +130,7 @@ class VLM_Scanner {
 				} elseif ( 'check' === $job['phase'] ) {
 					$job['message'] = 'Đang kiểm tra trạng thái link';
 					$batch          = (int) VLM_Settings::get( 'batch_size' );
-					$links          = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . VLM_DB::links() . ' WHERE checked_scan <> %d AND ignored = 0 ORDER BY id ASC LIMIT %d', $job['id'], $batch ) ); // phpcs:ignore
+					$links          = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . VLM_DB::links() . ' WHERE checked_scan <> %d AND ignored = 0 AND occurrences > 0 ORDER BY id ASC LIMIT %d', $job['id'], $batch ) ); // phpcs:ignore
 					if ( ! $links ) {
 						self::finish( $job );
 						break;
@@ -210,7 +210,7 @@ class VLM_Scanner {
 		VLM_DB::refresh_link_counts();
 		VLM_DB::delete_orphan_links();
 		$job['phase']    = 'check';
-		$job['to_check'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . VLM_DB::links() . ' WHERE ignored = 0' ); // phpcs:ignore
+		$job['to_check'] = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . VLM_DB::links() . ' WHERE ignored = 0 AND occurrences > 0' ); // phpcs:ignore
 	}
 
 	private static function finish( array &$job ) {
@@ -273,12 +273,14 @@ class VLM_Scanner {
 		global $wpdb;
 		$all = array_unique( array_map( 'intval', array_merge( (array) $old_ids, (array) $new_ids ) ) );
 		if ( $all ) {
+			// Links that no longer appear anywhere are kept (hidden, occurrences = 0) with their
+			// status, so an undo brings them back instantly. A full scan purges them.
 			VLM_DB::refresh_link_counts( $all );
-			VLM_DB::delete_orphan_links();
 		}
+		$stale = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS ); // phpcs:ignore
 		foreach ( array_diff( array_map( 'intval', (array) $new_ids ), array_map( 'intval', (array) $old_ids ) ) as $id ) {
 			$link = VLM_DB::get_link( $id );
-			if ( $link && ( 'pending' === $link->status_class || ! $link->checked_at ) ) {
+			if ( $link && ( 'pending' === $link->status_class || ! $link->checked_at || $link->checked_at < $stale ) ) {
 				VLM_Checker::check_and_save( $link, self::current_scan_id() );
 			}
 		}
