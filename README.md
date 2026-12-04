@@ -87,3 +87,14 @@ vgt-link-manager/
 ```
 
 Yêu cầu: WordPress 6.0+, PHP 7.4+. Đã test trên WordPress 7.1.5 / PHP 8.3.
+
+---
+
+# VGT Itinerary Fix (plugin phụ, file `vgt-itinerary-fix.zip`)
+
+Sửa lỗi 83/98 trang tour không hiện **lịch trình chi tiết** (Day 1, Day 2…). Dữ liệu lịch trình vẫn có trong trang, nhưng đoạn code chèn lịch trình của site chỉ chèn vào mục có tiêu đề chứa "Itinerary". Template tour hiện chỉ có mục "Route", nên code không tìm thấy chỗ để chèn. Plugin này tạo sẵn mục Itinerary ngay sau mục Route. Code chèn lịch trình sẽ tự điền tiêu đề và các ngày vào mục đó, thanh mục cũng có thêm tab "Itinerary".
+
+- Không ghi gì vào database; tắt plugin là trở lại như cũ.
+- Tour nào đã có mục lịch trình thì plugin không làm gì.
+- Đã thử trên cả 98 tour của site: tour nào cũng hiện lịch trình.
+- Có cache trang (Jetpack Boost…) thì xoá cache sau khi kích hoạt.
